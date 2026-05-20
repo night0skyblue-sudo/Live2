@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>漢方薬チェック</title>
+
+<style>
+
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+body{
+  margin:0;
+  padding:20px;
+  background:#101826;
+  color:white;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
+  transition:1.2s;
+  overflow-x:hidden;
+  min-height:100vh;
+}
+
+body.complete{
+  background:
+  radial-gradient(circle at center,#204a7a 0%,#0d1522 70%);
+}
+
+.container{
+  max-width:540px;
+  margin:0 auto;
+}
+
+h1{
+  text-align:center;
+  font-size:2rem;
+  margin-bottom:12px;
+  letter-spacing:1px;
+}
+
+.date{
+  text-align:center;
+  font-size:1.35rem;
+  margin-bottom:12px;
+  color:#d7e8ff;
+}
+
+.message{
+  text-align:center;
+  font-size:1.25rem;
+  margin-bottom:28px;
+  color:#cfe3ff;
+  transition:0.8s;
+}
+
+.message.complete-text{
+  color:#fff6d8;
+
+  text-shadow:
+    0 0 12px rgba(255,230,160,0.9),
+    0 0 28px rgba(255,210,120,0.7);
+}
+
+.card{
+  background:rgba(255,255,255,0.08);
+  border-radius:22px;
+  padding:22px;
+  margin-bottom:18px;
+  backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,0.08);
+}
+
+.label{
+  font-size:1.5rem;
+  font-weight:bold;
+  margin-bottom:16px;
+}
+
+.check-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  font-size:1.4rem;
+}
+
+input[type="checkbox"]{
+  width:34px;
+  height:34px;
+}
+
+textarea{
+  width:100%;
+  min-height:110px;
+  border:none;
+  border-radius:16px;
+  padding:18px;
+  font-size:1.15rem;
+  resize:none;
+  background:rgba(255,255,255,0.12);
+  color:white;
+}
+
+textarea::placeholder{
+  color:#d0d8e6;
+}
+
+button{
+  width:100%;
+  border:none;
+  border-radius:18px;
+  padding:18px;
+  margin-top:10px;
+  font-size:1.25rem;
+  font-weight:bold;
+  background:#4f8cff;
+  color:white;
+}
+
+.stage-message{
+  opacity:0;
+  transform:translateY(18px);
+  transition:1.2s;
+  text-align:center;
+  margin-top:34px;
+  pointer-events:none;
+}
+
+.stage-message.show{
+  opacity:1;
+  transform:translateY(0);
+}
+
+.stage-title{
+  font-size:1.7rem;
+  font-weight:bold;
+  letter-spacing:1px;
+  margin-bottom:14px;
+}
+
+.stage-days{
+  font-size:1.5rem;
+  color:#c8e3ff;
+}
+
+.lights{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+.light{
+  position:absolute;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#9fd3ff;
+  opacity:0;
+  box-shadow:
+    0 0 12px #9fd3ff,
+    0 0 28px #9fd3ff;
+
+  animation:glow 3s infinite alternate;
+}
+
+@keyframes glow{
+
+  from{
+    opacity:0.15;
+  }
+
+  to{
+    opacity:1;
+  }
+}
+
+.glasses{
+  position:fixed;
+  top:-40px;
+  font-size:28px;
+  pointer-events:none;
+  animation:fall linear forwards;
+}
+
+@keyframes fall{
+
+  to{
+    transform:
+    translateY(110vh)
+    rotate(360deg);
+
+    opacity:0;
+  }
+}
+
+.notice{
+  margin-top:22px;
+  text-align:center;
+  color:#c4d2e6;
+  font-size:1rem;
+  line-height:1.8;
+}
+
+.logs{
+  margin-top:38px;
+}
+
+.logs h2{
+  text-align:center;
+  font-size:1.5rem;
+  margin-bottom:18px;
+}
+
+.log-card{
+  background:rgba(255,255,255,0.08);
+  border-radius:18px;
+  padding:16px;
+  margin-bottom:14px;
+}
+
+.log-date{
+  font-size:1.15rem;
+  margin-bottom:8px;
+  font-weight:bold;
+  color:#dbeaff;
+}
+
+.log-text{
+  font-size:1.05rem;
+  line-height:1.7;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="lights" id="lights"></div>
+
+<div class="container">
+
+<h1>🎸 漢方薬チェック</h1>
+
+<div class="date" id="dateArea"></div>
+
+<div class="message" id="messageArea">
+本日もお疲れ様です
+</div>
+
+<div class="card">
+<div class="label">🌅 朝の漢方</div>
+
+<div class="check-row">
+<input type="checkbox" id="morning">
+<span>飲みました</span>
+</div>
+</div>
+
+<div class="card">
+<div class="label">🌙 夜の漢方</div>
+
+<div class="check-row">
+<input type="checkbox" id="night">
+<span>飲みました</span>
+</div>
+</div>
+
+<div class="card">
+<div class="label">📝 一言メモ</div>
+
+<textarea
+id="memo"
+placeholder="今日の体調や気分など">
+</textarea>
+</div>
+
+<button onclick="saveToday(true)">
+💾 保存する
+</button>
+
+<div class="stage-message" id="stageMessage">
+
+<div class="stage-title">
+SHOGO HAMADA<br>
+ON THE ROAD
+</div>
+
+<div class="stage-days" id="stageDays"></div>
+
+</div>
+
+<div class="notice">
+※ログ保存期間は1週間です<br>
+ライブは2026年6月28日（日）
+</div>
+
+<div class="logs">
+
+<h2>📚 1週間ログ</h2>
+
+<div id="logsArea"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const weekdays = ["日","月","火","水","木","金","土"];
+
+const now = new Date();
+
+const year = now.getFullYear();
+const month = String(now.getMonth()+1).padStart(2,"0");
+const day = String(now.getDate()).padStart(2,"0");
+
+const todayKey = `${year}-${month}-${day}`;
+
+document.getElementById("dateArea").textContent =
+`${year}年 ${month}月 ${day}日（${weekdays[now.getDay()]}）`;
+
+const liveDate = new Date("2026-06-28");
+
+const diffDays =
+Math.ceil(
+(liveDate - now) / (1000*60*60*24)
+);
+
+document.getElementById("stageDays").textContent =
+`仙台公演まで あと ${diffDays} 日`;
+
+function getLogs(){
+
+  return JSON.parse(
+    localStorage.getItem("kampoLogs") || "{}"
+  );
+}
+
+function saveLogs(data){
+
+  localStorage.setItem(
+    "kampoLogs",
+    JSON.stringify(data)
+  );
+}
+
+function cleanupLogs(logs){
+
+  const today = new Date();
+
+  Object.keys(logs).forEach(key=>{
+
+    const logDate = new Date(key);
+
+    const diff =
+    (today - logDate) / (1000*60*60*24);
+
+    if(diff > 7){
+
+      delete logs[key];
+    }
+
+  });
+
+  return logs;
+}
+
+function loadToday(){
+
+  let logs = getLogs();
+
+  logs = cleanupLogs(logs);
+
+  saveLogs(logs);
+
+  const todayData = logs[todayKey];
+
+  if(todayData){
+
+    document.getElementById("morning").checked =
+    todayData.morning;
+
+    document.getElementById("night").checked =
+    todayData.night;
+
+    document.getElementById("memo").value =
+    todayData.memo || "";
+
+    checkComplete();
+  }
+
+  renderLogs();
+}
+
+function saveToday(withGlasses = true){
+
+  let logs = getLogs();
+
+  logs[todayKey] = {
+
+    morning:
+    document.getElementById("morning").checked,
+
+    night:
+    document.getElementById("night").checked,
+
+    memo:
+    document.getElementById("memo").value.trim()
+  };
+
+  logs = cleanupLogs(logs);
+
+  saveLogs(logs);
+
+  if(withGlasses){
+    launchGlasses();
+  }
+
+  checkComplete();
+
+  renderLogs();
+}
+
+function checkComplete(){
+
+  const morning =
+  document.getElementById("morning").checked;
+
+  const night =
+  document.getElementById("night").checked;
+
+  const complete =
+  morning && night;
+
+  const message =
+  document.getElementById("stageMessage");
+
+  if(complete){
+
+    document.body.classList.add("complete");
+
+    message.classList.add("show");
+
+    document.getElementById("messageArea")
+    .innerHTML =
+    "本日もお疲れ様でした！";
+
+    document.getElementById("messageArea")
+    .classList.add("complete-text");
+
+    createLights();
+
+  }else{
+
+    document.body.classList.remove("complete");
+
+    message.classList.remove("show");
+
+    document.getElementById("messageArea")
+    .innerHTML =
+    "本日もお疲れ様です";
+
+    document.getElementById("messageArea")
+    .classList.remove("complete-text");
+
+    document.getElementById("lights").innerHTML = "";
+  }
+}
+
+function createLights(){
+
+  const lights =
+  document.getElementById("lights");
+
+  if(lights.children.length > 0){
+    return;
+  }
+
+  for(let i=0;i<40;i++){
+
+    const light =
+    document.createElement("div");
+
+    light.className = "light";
+
+    light.style.left =
+    Math.random()*100 + "vw";
+
+    light.style.top =
+    (40 + Math.random()*55) + "vh";
+
+    light.style.animationDelay =
+    (Math.random()*3) + "s";
+
+    lights.appendChild(light);
+  }
+}
+
+function launchGlasses(){
+
+  for(let i=0;i<12;i++){
+
+    const g =
+    document.createElement("div");
+
+    g.className = "glasses";
+
+    g.textContent = "🕶️";
+
+    g.style.left =
+    Math.random()*100 + "vw";
+
+    g.style.animationDuration =
+    (2 + Math.random()*2) + "s";
+
+    g.style.fontSize =
+    (24 + Math.random()*18) + "px";
+
+    document.body.appendChild(g);
+
+    setTimeout(()=>{
+      g.remove();
+    },4000);
+
+  }
+}
+
+function launchBurst(target){
+
+  const burst =
+  document.createElement("div");
+
+  burst.style.position = "fixed";
+
+  const rect =
+  target.getBoundingClientRect();
+
+  burst.style.left =
+  (rect.left + rect.width/2) + "px";
+
+  burst.style.top =
+  (rect.top + rect.height/2) + "px";
+
+  burst.style.width = "20px";
+  burst.style.height = "20px";
+
+  burst.style.borderRadius = "50%";
+
+  burst.style.background =
+  "rgba(180,220,255,0.9)";
+
+  burst.style.boxShadow =
+  "0 0 30px rgba(180,220,255,1)";
+
+  burst.style.transform =
+  "translate(-50%,-50%) scale(0.2)";
+
+  burst.style.transition =
+  "0.6s ease-out";
+
+  burst.style.pointerEvents = "none";
+
+  document.body.appendChild(burst);
+
+  requestAnimationFrame(()=>{
+
+    burst.style.transform =
+    "translate(-50%,-50%) scale(6)";
+
+    burst.style.opacity = "0";
+  });
+
+  setTimeout(()=>{
+    burst.remove();
+  },700);
+}
+
+function renderLogs(){
+
+  const logsArea =
+  document.getElementById("logsArea");
+
+  logsArea.innerHTML = "";
+
+  const logs = getLogs();
+
+  const dates =
+  Object.keys(logs).sort().reverse();
+
+  dates.forEach(dateKey=>{
+
+    const log = logs[dateKey];
+
+    const div =
+    document.createElement("div");
+
+    div.className = "log-card";
+
+    div.innerHTML = `
+      <div class="log-date">
+      ${dateKey}
+      </div>
+
+      <div class="log-text">
+      🌅 朝：
+      ${log.morning ? "◯" : "×"}
+
+      ／
+
+      🌙 夜：
+      ${log.night ? "◯" : "×"}
+
+      <br><br>
+
+      📝 ${
+        log.memo || "メモなし"
+      }
+      </div>
+    `;
+
+    logsArea.appendChild(div);
+
+  });
+}
+
+document.querySelectorAll(
+"input, textarea"
+).forEach(el=>{
+
+  el.addEventListener(
+    "change",
+    ()=>{
+      saveToday(false);
+      launchBurst(el);
+    }
+  );
+
+  el.addEventListener(
+    "input",
+    ()=>{
+      saveToday(false);
+    }
+  );
+
+});
+
+loadToday();
+
+</script>
+
+</body>
+</html>
